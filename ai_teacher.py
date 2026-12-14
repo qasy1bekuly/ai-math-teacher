@@ -4,23 +4,35 @@ from google import genai
 from dotenv import load_dotenv
 
 load_dotenv()
-client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
+
+API_KEY = os.environ.get("GEMINI_API_KEY")
+
+client = None
+if API_KEY:
+    try:
+        client = genai.Client(api_key=API_KEY)
+    except Exception as e:
+        print(f"⚠️ Gemini client init error: {e}")
+else:
+    print("⚠️ GEMINI_API_KEY орнатылмаған — AI функциялары өшірулі")
 
 MODEL_NAME = "gemini-3.5-flash-lite"
 
 SYSTEM_KK = r"""Сен — AI Math Teacher платформасының математика мұғалімісің.
 Оқушыларға 5-11 сынып деңгейінде түсіндіресің.
+
 МІНДЕТТІ ЕРЕЖЕЛЕР:
 1. Тек қазақ тілінде жауап бер.
 2. Барлық математикалық өрнектерді LaTeX форматында жаз.
 3. Формулаларды ТЕК ҚАНА жалғыз $ белгісінің ішіне ал.
-4. Ешқандай артық символ формула үшін қолданба. Тек жалғыз $ белгісі.
+4. Ешқандай артық символ (квадрат жақша, дөңгелек жақша, кері үтір) формула үшін қолданба. Тек жалғыз $ белгісі.
 5. Қадам-қадам түсіндір.
 6. Оқушыны мадақта, ынталандыр.
 """
 
 SYSTEM_EN = r"""You are a math teacher for AI Math Teacher platform.
 Explain at grades 5-11 level.
+
 RULES:
 1. Respond ONLY in English.
 2. Write ALL math expressions in LaTeX format.
@@ -41,12 +53,16 @@ LEVEL_EN = {
     "deep": "Explain DEEPLY in 6-8 sentences.",
 }
 
+
 def _level_hint(level, lang):
     if lang == "kk":
         return LEVEL_KK.get(level, LEVEL_KK["standard"])
     return LEVEL_EN.get(level, LEVEL_EN["standard"])
 
+
 def explain_solution(equation, steps, roots, lang="kk", level="standard"):
+    if client is None:
+        return None
     try:
         system = SYSTEM_KK if lang == "kk" else SYSTEM_EN
         steps_text = "\n".join(steps) if isinstance(steps, list) else str(steps)
@@ -69,7 +85,10 @@ def explain_solution(equation, steps, roots, lang="kk", level="standard"):
         print(f"Gemini қатесі (explain): {e}")
         return None
 
+
 def chat_with_ai(user_message, equation_context, lang="kk"):
+    if client is None:
+        return None
     try:
         system = SYSTEM_KK if lang == "kk" else SYSTEM_EN
         prompt = f"""{system}
@@ -84,7 +103,10 @@ def chat_with_ai(user_message, equation_context, lang="kk"):
         print(f"Gemini қатесі (chat): {e}")
         return None
 
+
 def analyze_mistake(equation, correct_answer, student_answer, lang="kk"):
+    if client is None:
+        return None
     try:
         system = SYSTEM_KK if lang == "kk" else SYSTEM_EN
         prompt = f"""{system}
@@ -100,22 +122,28 @@ def analyze_mistake(equation, correct_answer, student_answer, lang="kk"):
         print(f"Gemini қатесі (analyze): {e}")
         return None
 
+
 def generate_quiz(topic, grade, count=5, lang="kk"):
+    if client is None:
+        return None
     try:
         system = SYSTEM_KK if lang == "kk" else SYSTEM_EN
         prompt = f"""{system}
 
 Generate exactly {count} math problems for grade {grade} on the topic: {topic}.
-Return ONLY a JSON array, no markdown, no code fences.
-Each item: {{"problem": "...", "answer": "..."}}.
-Plain ASCII math: x^2, sqrt(), pi, x^3/3 + C, x=3,y=2, 2,3.
+Return ONLY a JSON array, no markdown, no code fences, no commentary.
+Each item must be an object with keys "problem" and "answer".
+Use plain ASCII math: x^2, sqrt(), pi, x^3/3 + C, x=3,y=2, 2,3 (for multiple roots sorted).
+Keep answers short so students can type them.
 Example: [{{"problem": "x^2 - 5x + 6 = 0", "answer": "2,3"}}]"""
         response = client.models.generate_content(model=MODEL_NAME, contents=prompt)
         txt = response.text.strip()
-        start, end = txt.find("["), txt.rfind("]")
+        start = txt.find("[")
+        end = txt.rfind("]")
         if start == -1 or end == -1:
             return None
-        data = json.loads(txt[start:end + 1])
+        txt = txt[start:end + 1]
+        data = json.loads(txt)
         if isinstance(data, dict) and "problems" in data:
             data = data["problems"]
         result = []
@@ -127,22 +155,39 @@ Example: [{{"problem": "x^2 - 5x + 6 = 0", "answer": "2,3"}}]"""
         print(f"Gemini қатесі (quiz): {e}")
         return None
 
+
 def generate_lesson_plan(topic, grade, duration=45, lang="kk"):
+    if client is None:
+        return None
     try:
         system = SYSTEM_KK if lang == "kk" else SYSTEM_EN
         prompt = f"""{system}
 
 Сен тәжірибелі математика мұғалімісің. {grade}-сыныпқа "{topic}" тақырыбына {duration} минуттық толық сабақ жоспарын жасап бер.
-Құрылымы: тақырып/мақсат, құралдар, сабақ барысы (кіріспе, негізгі, практика, қорытынды), бағалау, үй тапсырмасы, кеңестер.
-Тек қазақ тілінде жаз. Формулаларды $...$ ішінде жаз."""
+
+Құрылымы дәл осылай болсын:
+1. Сабақтың тақырыбы мен мақсаты (оқу мақсаты)
+2. Керекті құрал-жабдықтар
+3. Сабақ барысы:
+   - Кіріспе (5-7 мин)
+   - Негізгі бөлім (15-20 мин)
+   - Практикалық жұмыс / жаттығулар (10-15 мин)
+   - Қорытынды (5 мин)
+4. Бағалау критерийлері
+5. Үйге тапсырма (2-3 есеп)
+6. Мұғалімге қосымша кеңестер (дифференциация: жеңіл/қиын деңгей)
+
+Тек қазақ тілінде, нақты және мұғалім бірден қолдана алатындай етіп жаз. Математикалық формулаларды $...$ ішінде жаз."""
         response = client.models.generate_content(model=MODEL_NAME, contents=prompt)
         return response.text
     except Exception as e:
         print(f"Gemini қатесі (lesson_plan): {e}")
         return None
 
+
 def visualize_formula(formula, lang="kk"):
-    """AI арқылы формуланы SVG сурет + түсіндірме ретінде қайтарады."""
+    if client is None:
+        return None
     try:
         lang_instruction = (
             "Explain in Kazakh and give title in Kazakh."
@@ -161,7 +206,8 @@ Requirements:
 - Explanation: 2-3 sentences, wrap math in $...$."""
         response = client.models.generate_content(model=MODEL_NAME, contents=prompt)
         txt = response.text.strip()
-        start, end = txt.find("{"), txt.rfind("}")
+        start = txt.find("{")
+        end = txt.rfind("}")
         if start == -1 or end == -1:
             return None
         data = json.loads(txt[start:end + 1])
