@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎓 AI Math Teacher — {{ grade }} {{ t.grade }}</title>
+<link rel="manifest" href="/static/manifest.json">
+<meta name="theme-color" content="#3b82f6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/static/icon-192x192.png">
+<link rel="icon" type="image/png" href="/static/icon-192x192.png">
+<style>
+  :root { --bg-color: #f1f5f9; --card-bg: #fff; --text-color: #1e293b; --border-color: #cbd5e1; --input-bg: #fff; }
+  body.dark-mode { --bg-color: #0f172a; --card-bg: #1e293b; --text-color: #f8fafc; --border-color: #334155; --input-bg: #0f172a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; transition: background-color 0.3s, color 0.3s; }
+  body { font-family: 'Segoe UI', sans-serif; background: var(--bg-color); color: var(--text-color); }
+  header { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  header h1 { font-size: 22px; }
+  header .user-info { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  header a, header button { color: #fff; text-decoration: none; background: rgba(255,255,255,0.2); padding: 8px 14px; border-radius: 8px; font-size: 14px; border: none; cursor: pointer; }
+  .badge-grade { background: #fbbf24; color: #78350f; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; }
+  .streak-badge { background: #f97316; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 14px; }
+  .container { max-width: 900px; margin: 20px auto; padding: 0 15px; }
+  .card { background: var(--card-bg); padding: 20px; border-radius: 14px; margin: 15px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+  h2 { margin-bottom: 15px; font-size: 18px; }
+  .input-row { display: flex; gap: 10px; margin: 15px 0; flex-wrap: wrap; }
+  input[type="text"] { flex: 1; min-width: 200px; padding: 14px; border: 2px solid var(--border-color); background: var(--input-bg); color: var(--text-color); border-radius: 10px; font-size: 16px; }
+  input:focus { outline: none; border-color: #3b82f6; }
+  button { padding: 12px 22px; background: #3b82f6; color: #fff; border: none; border-radius: 10px; cursor: pointer; font-size: 15px; font-weight: 600; }
+  button:hover { background: #2563eb; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .examples button { padding: 8px 14px; font-size: 13px; background: #e0e7ff; color: #3730a3; }
+  .type-badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 6px 14px; border-radius: 20px; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+  .explanation { background: #fef3c7; color: #78350f; border-left: 4px solid #f59e0b; padding: 12px; border-radius: 8px; margin: 10px 0; }
+  ol { padding-left: 20px; } ol li { padding: 8px 0; border-bottom: 1px dashed var(--border-color); transition: all 0.4s ease; }
+  ol li.step-hidden { opacity: 0; transform: translateY(10px); display: none; }
+  ol li.step-active { background: #eff6ff; border-left: 3px solid #3b82f6; padding-left: 10px; font-weight: 500; color: #1e293b; }
+  body.dark-mode ol li.step-active { background: #1e3a8a; color: #f8fafc; }
+  .roots { font-size: 20px; font-weight: 700; color: #16a34a; padding: 12px; background: #f0fdf4; border-radius: 8px; word-break: break-word; }
+  .hidden { display: none !important; }
+  .stats-mini { display: flex; gap: 15px; flex-wrap: wrap; }
+  .stat-mini { background: #eff6ff; color: #1e293b; padding: 12px 18px; border-radius: 10px; }
+  .stat-mini .num { font-size: 22px; font-weight: 700; color: #1e40af; }
+  .stat-mini .lbl { font-size: 12px; color: #64748b; }
+  .history-item { padding: 10px; border-bottom: 1px solid var(--border-color); cursor: pointer; }
+  #aiExplanationText, #aiChatAnswer { line-height: 1.8; }
+  .symbols-panel { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; padding: 10px; background: rgba(0,0,0,0.03); border-radius: 10px; border: 1px solid var(--border-color); }
+  .symbols-panel button { padding: 6px 12px; font-size: 15px; background: var(--card-bg); color: var(--text-color); border: 1px solid var(--border-color); font-weight: normal; min-width: 40px; }
+  .level-progress { width: 100%; background: #e2e8f0; border-radius: 10px; height: 15px; margin-top: 10px; overflow: hidden; }
+  .level-progress-bar { height: 100%; background: #10b981; width: 0%; transition: width 0.5s; }
+  .badge-list { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; }
+  .badge { background: #fef3c7; color: #78350f; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: bold; border: 1px solid #fcd34d; }
+  .level-switch { display: flex; gap: 5px; margin: 10px 0; }
+  .level-switch button { padding: 6px 12px; font-size: 13px; background: #e2e8f0; color: #334155; }
+  .level-switch button.active { background: #3b82f6; color: #fff; }
+  .similar-btn { background: #8b5cf6; margin-top: 10px; }
+  .similar-btn:hover { background: #7c3aed; }
+  .slider-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .slider-row label { width: 20px; font-weight: bold; }
+  .slider-row input[type="range"] { flex: 1; }
+  .slider-row .val { width: 40px; text-align: right; font-weight: bold; color: #3b82f6; }
+  .hw-item { padding: 15px; background: #fef3c7; border-radius: 10px; margin: 10px 0; border-left: 4px solid #f59e0b; color: #1e293b; }
+  .hw-submitted { background: #dcfce7; border-left-color: #16a34a; }
+  .hw-eq { padding: 4px 0; font-family: monospace; }
+  .code-input { flex: 1; padding: 10px; border: 2px solid var(--border-color); border-radius: 8px; font-size: 14px; text-transform: uppercase; }
+  .formula-item { padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; margin: 8px 0; background: rgba(59,130,246,0.04); }
+  .formula-item .fname { font-weight: 700; color: #1e40af; }
+  body.dark-mode .formula-item .fname { color: #93c5fd; }
+  .formula-item .fdesc { font-size: 13px; color: #64748b; margin: 4px 0; }
+  .formula-item .fmath { font-size: 18px; margin-top: 6px; }
+  .formula-tag { display: inline-block; background: #dbeafe; color: #1e40af; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-left: 6px; }
+  mjx-container { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+</style>
+<script>
+  window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }, options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] } };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+
+<header>
+  <h1>🎓 AI Math Teacher</h1>
+  <div class="user-info">
+    <span class="badge-grade">📚 {{ grade }} {{ t.grade }}</span>
+    <span class="streak-badge">🔥 {{ streak }} күн</span>
+    <span>👤 {{ session.username }}</span>
+    <button onclick="toggleTheme()" title="Тема">🌙/☀️</button>
+    <a href="/test">🧪 {{ t.test_btn }}</a>
+    <a href="/logout">🚪 {{ t.logout }}</a>
+    <a href="/set_lang/{{ next_lang }}" class="badge-grade">
+      {% if current_lang == 'kk' %}KZ{% else %}EN{% endif %}
+    </a>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="card" style="border-left: 5px solid #8b5cf6; background: linear-gradient(135deg, rgba(139,92,246,0.08), rgba(59,130,246,0.08));">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <h2 style="margin:0;">{{ daily_fact.emoji }} Күнделікті ғылыми факт</h2>
+      <span style="font-size:12px; background:#ddd6fe; color:#5b21b6; padding:4px 12px; border-radius:12px; font-weight:bold;">№{{ daily_fact.day }} / {{ daily_fact.total }}</span>
+    </div>
+    <p style="margin-top:12px; line-height:1.7; color:var(--text-color); font-size:15px;">{{ daily_fact.text }}</p>
+  </div>
+
+  <div class="card">
+    <h2>🏆 Менің жетістіктерім</h2>
+    <p><strong>Деңгей:</strong> {{ level }} ({{ user.points }} ұпай)</p>
+    <div class="level-progress"><div class="level-progress-bar" id="progressBar"></div></div>
+    <p style="font-size: 12px; margin-top: 5px; color: #64748b;">Келесі деңгейге {{ max_progress - progress }} ұпай қалды</p>
+    <div class="badge-list">
+      {% for badge in achievements %}<div class="badge">{{ badge }}</div>{% endfor %}
+    </div>
+  </div>
+
+  {% if homework_items %}
+  <div class="card">
+    <h2>📌 Үй тапсырмасы</h2>
+    {% for hw in homework_items %}
+    <div class="hw-item {% if hw.submitted %}hw-submitted{% endif %}">
+      <strong>{{ hw.title }}</strong>
+      {% for eq in hw.equations %}<div class="hw-eq">• {{ eq }}</div>{% endfor %}
+      {% if hw.submitted %}
+        <p style="color:#16a34a;font-weight:bold;margin-top:8px;">✅ Орындалды</p>
+      {% else %}
+        <button data-hwid="{{ hw.id }}" onclick="markHomework(this)" style="margin-top:10px;background:#f59e0b;">✅ Орындадым</button>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <h2>🔗 Сыныпқа қосылу</h2>
+    <div class="input-row">
+      <input type="text" id="classCode" class="code-input" placeholder="MATH-5A">
+      <button onclick="joinClass()">Қосылу</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <button onclick="toggleTheory()" style="background: #8b5cf6; width: 100%;">📚 Теория және формулалар</button>
+    <div id="theorySection" class="hidden" style="margin-top: 15px;">
+      <div style="background:#eff6ff;color:#1e293b;padding:15px;border-radius:10px;">
+        <h3>📖 {{ grade }} сынып</h3>
+        <p style="margin: 10px 0; line-height: 1.6;">{{ theory.theory }}</p>
+        <h4>📐 Формулалар:</h4>
+        <ul style="list-style:none;padding:0;">
+          {% for f in theory.formulas %}<li style="background:#fff;padding:10px;margin:5px 0;border-radius:8px;">{{ f }}</li>{% endfor %}
+        </ul>
+        <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;">
+          <a href="{{ theory.video_kk }}" target="_blank" style="padding:8px 16px;background:#dc2626;color:#fff;border-radius:8px;text-decoration:none;">🇰🇿 Қазақша видео</a>
+          <a href="{{ theory.video_en }}" target="_blank" style="padding:8px 16px;background:#dc2626;color:#fff;border-radius:8px;text-decoration:none;">🇬🇧 English video</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <button onclick="toggleFormulaSearch()" style="background: #f59e0b; color:#78350f; width: 100%;">🔍 Формулаларды іздеу (5-11 сынып)</button>
+    <div id="formulaSection" class="hidden" style="margin-top: 15px;">
+      <div class="input-row">
+        <input type="text" id="formulaSearch" placeholder="Мысалы: дискриминант, синус, логарифм, туынды..." oninput="filterFormulas()">
+        <select id="formulaGrade" onchange="filterFormulas()" style="padding:10px;border-radius:10px;border:2px solid #cbd5e1;">
+          <option value="all">Барлық сынып</option>
+          {% for g in range(5, 12) %}
+          <option value="{{ g }}" {% if g == grade %}selected{% endif %}>{{ g }} сынып</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div id="formulaResults"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <button onclick="toggleSliders()" style="background: #10b981; width: 100%;">🎛️ Интерактивті график (сырғытпалар)</button>
+    <div id="slidersSection" class="hidden" style="margin-top: 15px;">
+      <p style="font-size: 13px; color: #64748b; margin-bottom: 8px;">Формула: a, b, c параметрлерін қолданыңыз. Мысалы: <code>a*x^2 + b*x + c</code></p>
+      <input type="text" id="sliderExpr" value="a*x^2 + b*x + c" oninput="drawSliderGraph()" style="width:100%;padding:10px;border:2px solid #cbd5e1;border-radius:8px;margin-bottom:10px;">
+      <div class="slider-row"><label>a</label><input type="range" id="sliderA" min="-5" max="5" step="0.5" value="1" oninput="drawSliderGraph()"><span class="val" id="valA">1</span></div>
+      <div class="slider-row"><label>b</label><input type="range" id="sliderB" min="-10" max="10" step="0.5" value="0" oninput="drawSliderGraph()"><span class="val" id="valB">0</span></div>
+      <div class="slider-row"><label>c</label><input type="range" id="sliderC" min="-10" max="10" step="0.5" value="0" oninput="drawSliderGraph()"><span class="val" id="valC">0</span></div>
+      <canvas id="sliderCanvas" style="max-height: 350px; margin-top: 15px;"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🧊 3D интерактивті график</h2>
+    <p style="font-size:13px;color:#64748b;margin-bottom:8px;">Формула: x, y айнымалыларын қолданыңыз. Мысалы: <code>x^2 + y^2</code>, <code>sin(x) + cos(y)</code></p>
+    <div class="input-row">
+      <input type="text" id="expr3d" value="x^2 + y^2" placeholder="x^2 + y^2">
+      <button onclick="draw3D()" style="background:#0ea5e9;">🎨 Салып көрсету</button>
+    </div>
+    <div id="threeContainer" style="width:100%;height:420px;border-radius:12px;overflow:hidden;background:#0f172a;"></div>
+    <p style="font-size:12px;color:#64748b;margin-top:6px;">Тышқанмен айналдырып, доңғалақпен үлкейтуге болады.</p>
+  </div>
+
+  <div class="card">
+    <h2>🎨 Формуланы визуалды суретке айналдыру</h2>
+    <p style="font-size:13px;color:#64748b;margin-bottom:10px;">Формула немесе теорема атауын жазыңыз — AI оны сурет/диаграмма түрінде түсіндіреді.</p>
+    <div class="input-row">
+      <input type="text" id="visualFormula" placeholder="Мысалы: Пифагор теоремасы, x^2 - 5x + 6 = 0, (a+b)^2">
+      <button onclick="visualizeFormula()" id="visualBtn" style="background:#8b5cf6;">🖼️ Визуализациялау</button>
+    </div>
+    <div class="examples" style="margin-top:10px;">
+      <button onclick="setVisual('Пифагор теоремасы')">Пифагор теоремасы</button>
+      <button onclick="setVisual('Дискриминант D = b^2 - 4ac')">Дискриминант</button>
+      <button onclick="setVisual('(a+b)^2 = a^2 + 2ab + b^2')">(a+b)² формуласы</button>
+      <button onclick="setVisual('sin^2 x + cos^2 x = 1')">Тригонометриялық теңдік</button>
+      <button onclick="setVisual('x^2 - 5x + 6 = 0')">Парабола</button>
+      <button onclick="setVisual('log(x) + log(x+1) = 1')">Логарифм</button>
+    </div>
+    <div id="visualLoader" class="hidden" style="margin-top:15px;color:#64748b;">⏳ AI суретті дайындап жатыр...</div>
+    <div id="visualResult" class="hidden" style="margin-top:15px;">
+      <h3 id="visualTitle" style="margin-bottom:8px; color:#1e40af;"></h3>
+      <div id="visualSvgBox" style="background:#fff; border-radius:12px; padding:15px; text-align:center; overflow-x:auto; border:1px solid #e2e8f0; margin-bottom:12px;"></div>
+      <div id="visualExplanation" style="line-height:1.7; background:#fef3c7; color:#78350f; padding:12px; border-radius:8px;"></div>
+      <div style="margin-top:10px;">
+        <button onclick="downloadSVG()" style="background:#10b981; padding:8px 16px; font-size:13px;">📥 SVG суретті жүктеу</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🧮 {{ t.solve_problem }}</h2>
+    <div class="input-row">
+      <input type="text" id="equation" placeholder="x^2 - 5x + 6 = 0">
+      <input type="file" id="imageInput" accept="image/*" style="display:none;" onchange="processImage(this)">
+      <button type="button" onclick="document.getElementById('imageInput').click()" style="background:#e2e8f0; color:#334155; padding:12px;">📷</button>
+      <button onclick="solveEquation()" id="solveBtn">🧮 Шешу</button>
+    </div>
+    <div class="symbols-panel">
+      <button type="button" onclick="insertSymbol('+')">+</button>
+      <button type="button" onclick="insertSymbol('-')">-</button>
+      <button type="button" onclick="insertSymbol('*')">×</button>
+      <button type="button" onclick="insertSymbol('/')">÷</button>
+      <button type="button" onclick="insertSymbol('^2')">x²</button>
+      <button type="button" onclick="insertSymbol('^')">xⁿ</button>
+      <button type="button" onclick="insertSymbol('sqrt(')">√</button>
+      <button type="button" onclick="insertSymbol('=')">=</button>
+      <button type="button" onclick="insertSymbol('>')">&gt;</button>
+      <button type="button" onclick="insertSymbol('<')">&lt;</button>
+      <button type="button" onclick="insertSymbol(';')">;</button>
+      <button type="button" onclick="insertSymbol('d/dx(')">d/dx</button>
+      <button type="button" onclick="insertSymbol('integral(')">∫</button>
+      <button type="button" onclick="insertSymbol('sin(')">sin</button>
+      <button type="button" onclick="insertSymbol('cos(')">cos</button>
+      <button type="button" onclick="insertSymbol('log(')">log</button>
+    </div>
+    <p style="font-size:13px;color:#64748b;margin-top:15px;">💡 {{ grade }} {{ t.examples_for_grade }}:</p>
+    <div class="examples">
+      {% for eq, label in examples %}<button onclick="setEq('{{ eq }}')">{{ label }}: {{ eq }}</button>{% endfor %}
+    </div>
+  </div>
+
+  <div id="result" class="hidden">
+    <div class="card">
+      <span class="type-badge" id="typeBadge"></span>
+      <div class="explanation" id="explanation"></div>
+      <button class="similar-btn" onclick="generateSimilar()" id="similarBtn">🔄 Ұқсас есеп бер</button>
+    </div>
+    <div class="card">
+      <h2>📝 Шешу жолы</h2>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <button onclick="replaySteps()" style="background:#8b5cf6;padding:6px 12px;font-size:13px;">🎬 Қадам-қадам көрсету</button>
+        <button id="nextStepBtn" onclick="nextStep()" class="hidden" style="background:#10b981;padding:6px 12px;font-size:13px;">▶️ Келесі қадам</button>
+        <button id="autoStepBtn" onclick="autoPlaySteps()" class="hidden" style="background:#f59e0b;padding:6px 12px;font-size:13px;">⏩ Авто</button>
+        <button onclick="showAllSteps()" class="hidden" id="showAllBtn" style="background:#64748b;padding:6px 12px;font-size:13px;">👁️ Барлығын көрсету</button>
+      </div>
+      <ol id="steps"></ol>
+    </div>
+    <div class="card">
+      <h2>📊 Нәтиже</h2>
+      <div class="roots" id="roots"></div>
+    </div>
+    <div class="card hidden" id="graphCard">
+      <h2>📈 График</h2>
+      <canvas id="mathGraph" style="max-height: 400px;"></canvas>
+    </div>
+    <div class="card hidden" id="aiExplanationCard">
+      <h2>🤖 AI Мұғалім түсіндірмесі</h2>
+      <div class="level-switch">
+        <button onclick="setLevel('simple', this)">👶 Қарапайым</button>
+        <button onclick="setLevel('standard', this)" class="active">🎓 Стандартты</button>
+        <button onclick="setLevel('deep', this)">🧠 Терең</button>
+      </div>
+      <div id="aiExplanationLoader" style="display:none;color:#64748b;">⏳ AI ойланып жатыр...</div>
+      <div id="aiExplanationText" style="line-height:1.8;"></div>
+    </div>
+    <div class="card hidden" id="aiChatCard">
+      <h2>💬 AI-ға сұрақ</h2>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <input type="text" id="aiQuestionInput" placeholder="Сұрағыңызды жазыңыз..." style="flex:1;min-width:200px;">
+        <button onclick="askAI()" id="askAIBtn">📤 Жіберу</button>
+      </div>
+      <div id="aiChatAnswer" style="margin-top:15px;line-height:1.8;"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📜 Менің тарихым</h2>
+    {% if history %}
+      {% for h in history %}
+      <div class="history-item" onclick="setEq('{{ h.equation }}'); solveEquation();">
+        <div style="font-weight:600;">{{ h.equation }}</div>
+        <div style="font-size:12px;color:#64748b;margin-top:3px;">{{ h.type }} • {{ h.timestamp }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p style="color:#64748b;text-align:center;padding:20px;">Әзірге тарих бос</p>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+let currentEq = "";
+let myChart = null;
+let sliderChart = null;
+let currentLevel = "standard";
+let currentSteps = [];
+let stepIndex = -1;
+let stepAutoTimer = null;
+let currentSvgCode = "";
+
+const FORMULAS = {{ formulas|tojson }};
+const CURRENT_LANG = "{{ current_lang }}";
+
+// === MathJax-ты сенімді өңдеу (қайталап шақыруға төзімді) ===
+function renderMath(els) {
+  if (!els) return;
+  if (!Array.isArray(els)) els = [els];
+  els = els.filter(e => e);
+  if (!els.length) return;
+  const run = () => {
+    if (window.MathJax && window.MathJax.typesetPromise) {
+      window.MathJax.typesetPromise(els).catch(()=>{});
+    } else {
+      setTimeout(run, 250);
+    }
+  };
+  run();
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    let progress = Number("{{ progress }}");
+    let maxProgress = Number("{{ max_progress }}");
+    if (maxProgress > 0) {
+        document.getElementById("progressBar").style.width = (progress / maxProgress * 100) + "%";
+    }
+});
+
+function toggleTheme() {
+    document.body.classList.toggle("dark-mode");
+    localStorage.setItem("theme", document.body.classList.contains("dark-mode") ? "dark" : "light");
+}
+if (localStorage.getItem("theme") === "dark") document.body.classList.add("dark-mode");
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/static/sw.js').catch(()=>{});
+
+function setEq(eq) { document.getElementById("equation").value = eq; }
+
+function toggleTheory() {
+    const s = document.getElementById("theorySection");
+    s.classList.toggle("hidden");
+    if (!s.classList.contains("hidden")) renderMath(s);
+}
+
+function toggleSliders() {
+    const s = document.getElementById("slidersSection");
+    s.classList.toggle("hidden");
+    if (!s.classList.contains("hidden")) drawSliderGraph();
+}
+
+function toggleFormulaSearch() {
+    const s = document.getElementById("formulaSection");
+    s.classList.toggle("hidden");
+    if (!s.classList.contains("hidden")) filterFormulas();
+}
+
+function filterFormulas() {
+    const q = (document.getElementById("formulaSearch").value || "").toLowerCase().trim();
+    const grade = document.getElementById("formulaGrade").value;
+    const results = document.getElementById("formulaResults");
+    let filtered = FORMULAS.filter(f => {
+        if (grade !== "all" && String(f.grade) !== grade) return false;
+        if (!q) return true;
+        const text = [f.name_kk, f.name_en, f.topic, f.desc_kk, f.desc_en, f.formula].join(" ").toLowerCase();
+        return text.includes(q);
+    });
+    if (filtered.length === 0) {
+        results.innerHTML = "<p style='color:#64748b;text-align:center;padding:15px;'>Формула табылмады</p>";
+        return;
+    }
+    let html = "";
+    filtered.forEach(f => {
+        const name = CURRENT_LANG === "en" ? f.name_en : f.name_kk;
+        const desc = CURRENT_LANG === "en" ? f.desc_en : f.desc_kk;
+        html += `<div class="formula-item">
+            <div class="fname">${name}<span class="formula-tag">${f.grade} сынып</span></div>
+            <div class="fdesc">${f.topic} — ${desc}</div>
+            <div class="fmath">${f.formula}</div>
+        </div>`;
+    });
+    results.innerHTML = html;
+    renderMath(results);
+}
+
+function insertSymbol(symbol) {
+    const i = document.getElementById("equation");
+    const sp = i.selectionStart, ep = i.selectionEnd;
+    i.value = i.value.substring(0, sp) + symbol + i.value.substring(ep);
+    i.selectionStart = i.selectionEnd = sp + symbol.length;
+    i.focus();
+}
+
+async function processImage(input) {
+    if (!input.files || !input.files[0]) return;
+    const btn = document.getElementById("solveBtn");
+    const inp = document.getElementById("equation");
+    btn.disabled = true; btn.textContent = "⏳ OCR...";
+    inp.value = "Оқылуда...";
+    try {
+        const worker = await Tesseract.createWorker('eng+rus');
+        const ret = await worker.recognize(input.files[0]);
+        inp.value = ret.data.text.trim().replace(/\s+/g, ' ').replace(/[^\w\s\+\-\*\/\=\.\^\(\)]/g, '');
+        await worker.terminate();
+    } catch (e) {
+        alert("Суретті оқу мүмкін болмады"); inp.value = "";
+    } finally {
+        btn.disabled = false; btn.textContent = "🧮 Шешу";
+    }
+}
+
+// === STEP ANIMATION ===
+function renderAllSteps() {
+    const stepsEl = document.getElementById("steps");
+    stepsEl.innerHTML = "";
+    currentSteps.forEach(s => {
+        const li = document.createElement("li");
+        li.innerHTML = s;
+        stepsEl.appendChild(li);
+    });
+    renderMath(stepsEl);
+}
+
+function replaySteps() {
+    if (!currentSteps.length) return;
+    if (stepAutoTimer) clearInterval(stepAutoTimer);
+    stepIndex = -1;
+    const stepsEl = document.getElementById("steps");
+    stepsEl.innerHTML = "";
+    currentSteps.forEach(s => {
+        const li = document.createElement("li");
+        li.innerHTML = s;
+        li.classList.add("step-hidden");
+        stepsEl.appendChild(li);
+    });
+    document.getElementById("nextStepBtn").classList.remove("hidden");
+    document.getElementById("autoStepBtn").classList.remove("hidden");
+    document.getElementById("showAllBtn").classList.remove("hidden");
+    nextStep();
+}
+
+function nextStep() {
+    const lis = document.querySelectorAll("#steps li");
+    if (stepIndex >= 0 && stepIndex < lis.length) {
+        lis[stepIndex].classList.remove("step-active");
+    }
+    stepIndex++;
+    if (stepIndex < lis.length) {
+        lis[stepIndex].classList.remove("step-hidden");
+        lis[stepIndex].classList.add("step-active");
+        renderMath(lis[stepIndex]);
+    } else {
+        showAllSteps();
+    }
+}
+
+function autoPlaySteps() {
+    if (stepAutoTimer) clearInterval(stepAutoTimer);
+    stepAutoTimer = setInterval(() => {
+        const lis = document.querySelectorAll("#steps li");
+        if (stepIndex >= lis.length - 1) {
+            clearInterval(stepAutoTimer);
+            showAllSteps();
+        } else {
+            nextStep();
+        }
+    }, 1400);
+}
+
+function showAllSteps() {
+    if (stepAutoTimer) clearInterval(stepAutoTimer);
+    const lis = document.querySelectorAll("#steps li");
+    lis.forEach(li => {
+        li.classList.remove("step-hidden");
+        li.classList.remove("step-active");
+    });
+    document.getElementById("nextStepBtn").classList.add("hidden");
+    document.getElementById("autoStepBtn").classList.add("hidden");
+    document.getElementById("showAllBtn").classList.add("hidden");
+    renderMath(document.getElementById("steps"));
+}
+
+async function solveEquation() {
+    const eq = document.getElementById("equation").value.trim();
+    if (!eq) { alert("Есеп енгізіңіз"); return; }
+    const btn = document.getElementById("solveBtn");
+    btn.disabled = true; btn.textContent = "⏳...";
+    try {
+        const res = await fetch("/solve", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({equation: eq})
+        });
+        const data = await res.json();
+        if (data.error) { alert(data.error); return; }
+        document.getElementById("result").classList.remove("hidden");
+        document.getElementById("typeBadge").textContent = "📌 Түрі: " + data.type;
+        document.getElementById("explanation").innerHTML = "💡 " + data.explanation;
+
+        currentSteps = data.steps || [];
+        renderAllSteps();
+
+        document.getElementById("roots").innerHTML = data.roots.length ? data.roots.join(" , ") : "Нақты шешім жоқ";
+        renderMath([document.getElementById("explanation"), document.getElementById("steps"), document.getElementById("roots")]);
+
+        if (data.graph_data) {
+            document.getElementById("graphCard").classList.remove("hidden");
+            drawGraph(data.graph_data);
+        } else {
+            document.getElementById("graphCard").classList.add("hidden");
+        }
+
+        currentEq = eq;
+        document.getElementById("aiExplanationCard").classList.remove("hidden");
+        await loadAIExplanation();
+        document.getElementById("aiChatCard").classList.remove("hidden");
+        document.getElementById("aiChatAnswer").innerHTML = "";
+    } catch (e) { alert("Қате: " + e.message); }
+    finally { btn.disabled = false; btn.textContent = "🧮 Шешу"; }
+}
+
+async function loadAIExplanation() {
+    const loader = document.getElementById("aiExplanationLoader");
+    const text = document.getElementById("aiExplanationText");
+    loader.style.display = "block";
+    text.innerHTML = "";
+    try {
+        const res = await fetch("/ai_explain", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                equation: currentEq,
+                steps: currentSteps,
+                roots: [document.getElementById("roots").textContent],
+                level: currentLevel
+            })
+        });
+        const data = await res.json();
+        loader.style.display = "none";
+        text.innerHTML = data.unavailable ? "🤖 AI уақытша қолжетімсіз" : data.ai_explanation;
+        renderMath(text);
+    } catch (e) {
+        loader.style.display = "none";
+        text.textContent = "🤖 AI уақытша қолжетімсіз";
+    }
+}
+
+function setLevel(level, btn) {
+    currentLevel = level;
+    document.querySelectorAll(".level-switch button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    if (currentEq) loadAIExplanation();
+}
+
+async function generateSimilar() {
+    if (!currentEq) return;
+    const btn = document.getElementById("similarBtn");
+    btn.disabled = true; btn.textContent = "⏳...";
+    try {
+        const res = await fetch("/generate_similar", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({equation: currentEq})
+        });
+        const data = await res.json();
+        if (data.equation) {
+            document.getElementById("equation").value = data.equation;
+            await solveEquation();
+        }
+    } catch (e) { alert("Қате: " + e.message); }
+    finally { btn.disabled = false; btn.textContent = "🔄 Ұқсас есеп бер"; }
+}
+
+function drawGraph(graphData) {
+    const ctx = document.getElementById('mathGraph').getContext('2d');
+    if (myChart) myChart.destroy();
+    const points = graphData.x.map((x, i) => ({x: x, y: graphData.y[i]}));
+    const isDark = document.body.classList.contains("dark-mode");
+    myChart = new Chart(ctx, {
+        type: 'scatter',
+        data: { datasets: [{ label: 'f(x)', data: points, borderColor: '#3b82f6', backgroundColor: '#3b82f6', showLine: true, borderWidth: 3, pointRadius: 0, tension: 0.1 }] },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: {
+                x: { type: 'linear', position: 'bottom', grid: { color: isDark ? "#334155" : "#e2e8f0" }, ticks: { color: isDark ? "#f8fafc" : "#1e293b" } },
+                y: { grid: { color: isDark ? "#334155" : "#e2e8f0" }, ticks: { color: isDark ? "#f8fafc" : "#1e293b" } }
+            },
+            plugins: { legend: { labels: { color: isDark ? "#f8fafc" : "#1e293b" } } }
+        }
+    });
+}
+
+function drawSliderGraph() {
+    const expr = document.getElementById("sliderExpr").value || "a*x^2 + b*x + c";
+    const a = parseFloat(document.getElementById("sliderA").value);
+    const b = parseFloat(document.getElementById("sliderB").value);
+    const c = parseFloat(document.getElementById("sliderC").value);
+    document.getElementById("valA").textContent = a;
+    document.getElementById("valB").textContent = b;
+    document.getElementById("valC").textContent = c;
+
+    let jsExpr = expr.replace(/\^/g, '**').replace(/(\d)([a-z])/g, '$1*$2').replace(/([a-z])(\d)/g, '$1*$2');
+    try {
+        const fn = new Function('a', 'b', 'c', 'x', 'return ' + jsExpr);
+        const points = [];
+        for (let x = -10; x <= 10; x += 0.25) {
+            const y = fn(a, b, c, x);
+            if (isFinite(y) && Math.abs(y) < 100) points.push({x: x, y: y});
+        }
+        const ctx = document.getElementById('sliderCanvas').getContext('2d');
+        if (sliderChart) sliderChart.destroy();
+        const isDark = document.body.classList.contains("dark-mode");
+        sliderChart = new Chart(ctx, {
+            type: 'scatter',
+            data: { datasets: [{ label: 'f(x)', data: points, borderColor: '#10b981', backgroundColor: '#10b981', showLine: true, borderWidth: 3, pointRadius: 0, tension: 0.1 }] },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: {
+                    x: { type: 'linear', position: 'bottom', grid: { color: isDark ? "#334155" : "#e2e8f0" }, ticks: { color: isDark ? "#f8fafc" : "#1e293b" } },
+                    y: { grid: { color: isDark ? "#334155" : "#e2e8f0" }, ticks: { color: isDark ? "#f8fafc" : "#1e293b" } }
+                }
+            }
+        });
+    } catch (e) { /* invalid */ }
+}
+
+// === 3D GRAPH ===
+let threeScene, threeCamera, threeRenderer, threeControls, threeMesh, threeAnimId;
+
+function draw3D() {
+  const expr = document.getElementById("expr3d").value.trim();
+  if (!expr) return;
+  const container = document.getElementById("threeContainer");
+  if (!window.THREE) { alert("Three.js жүктелмеді"); return; }
+  let e = expr.toLowerCase().replace(/\^/g, "**");
+  e = e.replace(/(\d)([a-z(])/g, "$1*$2");
+  e = e.replace(/(\))([a-z(])/g, "$1*$2");
+  e = e.replace(/\bpi\b/g, "Math.PI");
+  let fn;
+  try {
+    fn = new Function("x", "y", "with(Math){ return " + e + "; }");
+    const test = fn(0, 0);
+    if (!isFinite(test) && typeof test !== "number") throw new Error("NaN");
+  } catch (err) { alert("Формула қате: " + err.message); return; }
+
+  if (threeRenderer) {
+    if (threeMesh) {
+      threeScene.remove(threeMesh);
+      threeMesh.geometry.dispose();
+      threeMesh.material.dispose();
+      threeMesh = null;
+    }
+  } else {
+    threeScene = new THREE.Scene();
+    threeScene.background = new THREE.Color(0x0f172a);
+    threeCamera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+    threeCamera.position.set(8, 9, 12);
+    threeRenderer = new THREE.WebGLRenderer({ antialias: true });
+    threeRenderer.setSize(container.clientWidth, container.clientHeight);
+    threeRenderer.setPixelRatio(window.devicePixelRatio);
+    container.appendChild(threeRenderer.domElement);
+
+    threeControls = new THREE.OrbitControls(threeCamera, threeRenderer.domElement);
+    threeControls.enableDamping = true;
+
+    const l1 = new THREE.DirectionalLight(0xffffff, 0.9); l1.position.set(5, 10, 7); threeScene.add(l1);
+    const l2 = new THREE.DirectionalLight(0x88aaff, 0.5); l2.position.set(-5, -8, -6); threeScene.add(l2);
+    threeScene.add(new THREE.AmbientLight(0x404060));
+    threeScene.add(new THREE.AxesHelper(6));
+
+    const animate = () => {
+      threeAnimId = requestAnimationFrame(animate);
+      if (threeControls) threeControls.update();
+      if (threeRenderer) threeRenderer.render(threeScene, threeCamera);
+    };
+    animate();
+  }
+
+  const size = 6, seg = 60;
+  const geom = new THREE.BufferGeometry();
+  const positions = [], colors = [], idx = [];
+  for (let i = 0; i <= seg; i++) {
+    const x = -size + (2 * size) * i / seg;
+    for (let j = 0; j <= seg; j++) {
+      const y = -size + (2 * size) * j / seg;
+      let z;
+      try { z = fn(x, y); } catch { z = 0; }
+      if (!isFinite(z)) z = 0;
+      z = Math.max(-size, Math.min(size, z));
+      positions.push(x, z, y);
+      const t = (z + size) / (2 * size);
+      colors.push(0.2 + 0.6 * t, 0.4, 1.0 - 0.6 * t);
+    }
+  }
+  for (let i = 0; i < seg; i++) {
+    for (let j = 0; j < seg; j++) {
+      const a = i * (seg + 1) + j, b = a + 1, c = a + (seg + 1), d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geom.setIndex(idx);
+  geom.computeVertexNormals();
+  const mat = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 40 });
+  threeMesh = new THREE.Mesh(geom, mat);
+  threeScene.add(threeMesh);
+}
+
+window.addEventListener("resize", () => {
+  if (threeRenderer) {
+    const c = document.getElementById("threeContainer");
+    if (c && c.clientWidth && c.clientHeight) {
+      threeCamera.aspect = c.clientWidth / c.clientHeight;
+      threeCamera.updateProjectionMatrix();
+      threeRenderer.setSize(c.clientWidth, c.clientHeight);
+    }
+  }
+});
+
+// === FORMULA VISUALIZER ===
+function setVisual(v) { document.getElementById("visualFormula").value = v; }
+
+async function visualizeFormula() {
+  const f = document.getElementById("visualFormula").value.trim();
+  if (!f) { alert("Формула енгізіңіз"); return; }
+  const btn = document.getElementById("visualBtn");
+  const loader = document.getElementById("visualLoader");
+  const resBox = document.getElementById("visualResult");
+  btn.disabled = true; btn.textContent = "⏳...";
+  loader.classList.remove("hidden");
+  resBox.classList.add("hidden");
+  try {
+    const res = await fetch("/visualize", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({formula: f})
+    });
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
+    currentSvgCode = data.svg || "";
+    document.getElementById("visualTitle").textContent = data.title || f;
+    document.getElementById("visualSvgBox").innerHTML = data.svg || "<p>Сурет жоқ</p>";
+    document.getElementById("visualExplanation").innerHTML = data.explanation || "";
+    resBox.classList.remove("hidden");
+    renderMath(document.getElementById("visualExplanation"));
+  } catch (e) { alert("Қате: " + e.message); }
+  finally {
+    btn.disabled = false; btn.textContent = "🖼️ Визуализациялау";
+    loader.classList.add("hidden");
+  }
+}
+
+function downloadSVG() {
+  if (!currentSvgCode) return;
+  const blob = new Blob([currentSvgCode], {type: "image/svg+xml"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "math-visual.svg";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function askAI() {
+    const q = document.getElementById("aiQuestionInput").value.trim();
+    if (!q) return;
+    const btn = document.getElementById("askAIBtn");
+    btn.disabled = true; btn.textContent = "⏳...";
+    try {
+        const res = await fetch("/ai_chat", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({message: q, equation: currentEq})
+        });
+        const data = await res.json();
+        const div = document.getElementById("aiChatAnswer");
+        div.innerHTML = data.answer || data.error || "";
+        renderMath(div);
+    } catch (e) { document.getElementById("aiChatAnswer").textContent = "Қате"; }
+    finally { btn.disabled = false; btn.textContent = "📤 Жіберу"; }
+}
+
+async function joinClass() {
+    const code = document.getElementById("classCode").value.trim().toUpperCase();
+    if (!code) { alert("Кодты енгізіңіз"); return; }
+    try {
+        const res = await fetch("/join_class", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({code: code})
+        });
+        const data = await res.json();
+        if (data.error) { alert(data.error); return; }
+        alert("✅ " + data.grade + " сыныпқа қосылдыңыз!");
+        location.reload();
+    } catch (e) { alert("Қате: " + e.message); }
+}
+
+async function markHomework(btn) {
+    const hid = btn.dataset.hwid;
+    btn.disabled = true; btn.textContent = "⏳...";
+    try {
+        await fetch("/homework/submit", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({homework_id: hid})
+        });
+        btn.textContent = "✅ Орындалды";
+        btn.style.background = "#16a34a";
+        btn.parentElement.classList.add("hw-submitted");
+    } catch (e) { btn.disabled = false; btn.textContent = "✅ Орындадым"; }
+}
+
+document.getElementById("equation").addEventListener("keypress", e => { if (e.key === "Enter") solveEquation(); });
+document.getElementById("aiQuestionInput")?.addEventListener("keypress", e => { if (e.key === "Enter") askAI(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+.env
+__pycache__/
+math_teacher.db
+*.pyc

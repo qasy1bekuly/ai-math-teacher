@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔐 {{ t.login }} — {{ t.app_name }}</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #3b82f6, #8b5cf6); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .card { background: #fff; padding: 40px 30px; border-radius: 20px; width: 100%; max-width: 400px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); position: relative; }
+  .lang-switch { position: absolute; top: 15px; right: 15px; display: flex; gap: 4px; }
+  .lang-btn { padding: 6px 12px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600; color: #334155; background: #e2e8f0; }
+  .lang-btn.active { background: #3b82f6; color: #fff; }
+  h1 { text-align: center; color: #1e293b; margin-bottom: 10px; font-size: 26px; }
+  .subtitle { text-align: center; color: #64748b; margin-bottom: 30px; font-size: 14px; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; color: #334155; font-size: 14px; }
+  input { width: 100%; padding: 13px; border: 2px solid #cbd5e1; border-radius: 10px; font-size: 15px; margin-bottom: 18px; }
+  input:focus { outline: none; border-color: #3b82f6; }
+  button { width: 100%; padding: 14px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; }
+  button:hover { opacity: 0.9; }
+  .error { background: #fee2e2; color: #dc2626; padding: 12px; border-radius: 8px; margin-bottom: 15px; font-size: 14px; text-align: center; }
+  .hint { margin-top: 20px; padding: 12px; background: #f1f5f9; border-radius: 8px; font-size: 12px; color: #64748b; }
+  .hint strong { color: #334155; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="lang-switch">
+    <a href="/set_lang/kk" class="lang-btn {% if current_lang == 'kk' %}active{% endif %}">🇰🇿 ҚАЗ</a>
+    <a href="/set_lang/en" class="lang-btn {% if current_lang == 'en' %}active{% endif %}">🇬🇧 ENG</a>
+  </div>
+  <h1>🎓 {{ t.app_name }}</h1>
+  <p class="subtitle">{{ t.app_subtitle }}</p>
+  {% if error %}<div class="error">{{ t.login_error }}</div>{% endif %}
+  <form method="POST" action="/login">
+    <label>{{ t.username }}:</label>
+    <input type="text" name="username" required autofocus>
+    <label>{{ t.password }}:</label>
+    <input type="password" name="password" required>
+    <button type="submit">🔐 {{ t.login }}</button>
+  </form>
+</div>
+</body>
+</html>

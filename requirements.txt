@@ -1,0 +1,7 @@
+flask
+sympy
+google-genai
+python-dotenv
+werkzeug
+numpy
+gunicorn

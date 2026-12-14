@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>👨‍🏫 Мұғалім панелі</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  window.MathJax = { tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] }, options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] } };
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f1f5f9; color: #1e293b; }
+  header { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; padding: 20px 30px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  header h1 { font-size: 22px; }
+  header a { color: #fff; text-decoration: none; background: rgba(255,255,255,0.2); padding: 8px 14px; border-radius: 8px; font-size: 14px; }
+  .container { max-width: 1100px; margin: 20px auto; padding: 0 15px; }
+  .card { background: #fff; padding: 20px; border-radius: 14px; margin: 15px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+  h2 { margin-bottom: 15px; font-size: 19px; }
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; }
+  .stat-box { background: linear-gradient(135deg, #eff6ff, #dbeafe); padding: 20px; border-radius: 12px; text-align: center; }
+  .stat-box .num { font-size: 32px; font-weight: 700; color: #1e40af; }
+  .stat-box .lbl { color: #64748b; font-size: 13px; margin-top: 5px; }
+  label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 13px; color: #334155; }
+  input, select, textarea { width: 100%; padding: 10px; border: 2px solid #cbd5e1; border-radius: 8px; font-size: 14px; font-family: inherit; }
+  button { padding: 10px 18px; background: #3b82f6; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; }
+  button.danger { background: #dc2626; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+  th { background: #f8fafc; font-weight: 600; color: #475569; }
+  .grade-tag { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; background: #dbeafe; color: #1e40af; }
+  .code-tag { display: inline-block; padding: 4px 12px; border-radius: 8px; font-size: 14px; font-weight: bold; background: #fbbf24; color: #78350f; font-family: monospace; }
+  .tabs { display: flex; gap: 5px; margin-bottom: 15px; flex-wrap: wrap; }
+  .tab-btn { background: #e2e8f0; color: #334155; padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; font-size: 14px; }
+  .tab-btn.active { background: #3b82f6; color: #fff; }
+  .tab-content { display: none; } .tab-content.active { display: block; }
+  .student-name { cursor: pointer; color: #3b82f6; font-weight: 600; text-decoration: underline; }
+  .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); }
+  .modal-content { background-color: #fff; margin: 5% auto; padding: 20px; border-radius: 14px; width: 80%; max-width: 800px; max-height: 80vh; overflow-y: auto; position: relative; }
+  .close-btn { position: absolute; top: 15px; right: 20px; font-size: 28px; font-weight: bold; color: #64748b; cursor: pointer; background: none; border: none; }
+  .hw-card { padding: 15px; background: #eff6ff; border-radius: 10px; margin: 10px 0; }
+  .hw-card h4 { margin-bottom: 5px; }
+  .hw-card pre { background: #fff; padding: 10px; border-radius: 6px; margin: 8px 0; font-size: 13px; white-space: pre-wrap; }
+  .grade-filter-btn { padding: 6px 14px; font-size: 13px; background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+  .grade-filter-btn.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+  .plan-output { background: #f8fafc; padding: 20px; border-radius: 10px; margin-top: 15px; white-space: pre-wrap; line-height: 1.8; font-size: 15px; border: 1px solid #e2e8f0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>👨‍🏫 Мұғалім панелі — {{ session.username }}</h1>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <a href="/set_lang/{{ next_lang }}">{% if current_lang == 'kk' %}KZ{% else %}EN{% endif %}</a>
+    <a href="/logout">🚪 Шығу</a>
+  </div>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>📊 Жалпы статистика</h2>
+    <div class="stats-row">
+      <div class="stat-box"><div class="num">{{ stats.total_students }}</div><div class="lbl">Оқушылар</div></div>
+      <div class="stat-box"><div class="num">{{ stats.total_solved }}</div><div class="lbl">Шешілген есеп</div></div>
+      <div class="stat-box"><div class="num">{{ stats.total_tests }}</div><div class="lbl">Тест саны</div></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('students', this)">👥 Оқушылар</button>
+    <button class="tab-btn" onclick="showTab('add', this)">➕ Қосу</button>
+    <button class="tab-btn" onclick="showTab('codes', this)">🔗 Сынып кодтары</button>
+    <button class="tab-btn" onclick="showTab('homework', this)">📌 Үй тапсырмасы</button>
+    <button class="tab-btn" onclick="showTab('analytics', this)">📈 Аналитика</button>
+    <button class="tab-btn" onclick="showTab('worksheet', this)">📝 Жұмыс парағы</button>
+    <button class="tab-btn" onclick="showTab('copilot', this)">🤖 AI Көмекші</button>
+    <button class="tab-btn" onclick="showTab('lessonplan', this)">📋 Сабақ жоспары</button>
+    <button class="tab-btn" onclick="showTab('mistake', this)">❌ Қате талдау</button>
+  </div>
+
+  <!-- Оқушылар (сынып бойынша сүзгімен) -->
+  <div class="card tab-content active" id="tab-students">
+    <h2>👥 Оқушылар ({{ students|length }})</h2>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:15px;" id="gradeFilters">
+      <button class="grade-filter-btn active" onclick="filterStudents('all', this)">Барлығы</button>
+      {% for g in range(5, 12) %}
+      <button class="grade-filter-btn" onclick="filterStudents({{ g }}, this)">{{ g }} сынып</button>
+      {% endfor %}
+    </div>
+    {% if students %}
+    <table id="studentsTable">
+      <thead><tr><th>Логин</th><th>Сынып</th><th>Ұпай</th><th>🔥 Streak</th><th>Деңгей</th><th>Әрекет</th></tr></thead>
+      <tbody>
+        {% for s in students %}
+        <tr data-grade="{{ s.grade }}">
+          <td><span class="student-name" onclick="openStudentHistory('{{ s.username }}')">{{ s.username }}</span></td>
+          <td><span class="grade-tag">{{ s.grade }} сынып</span></td>
+          <td>{{ s.points }}</td>
+          <td>{{ s.streak or 0 }}</td>
+          <td>{% if s.adaptive_level == 1 %}🟢 Жеңіл{% elif s.adaptive_level == 2 %}🟡 Орташа{% elif s.adaptive_level == 3 %}🔴 Қиын{% else %}🟢 Жеңіл{% endif %}</td>
+          <td>
+            <form method="POST" action="/admin/delete/{{ s.id }}" style="display:inline;" onsubmit="return confirm('Өшіру?');">
+              <button type="submit" class="danger">🗑️</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p id="noStudentsFilterMsg" class="hidden" style="color:#64748b;text-align:center;padding:20px;">Бұл сыныпта оқушы жоқ</p>
+    {% else %}<p style="color:#64748b;text-align:center;">Әзірге оқушы жоқ</p>{% endif %}
+  </div>
+
+  <!-- Оқушы қосу -->
+  <div class="card tab-content" id="tab-add">
+    <h2>➕ Жаңа оқушы</h2>
+    <form method="POST" action="/admin/add_student" style="display:grid;grid-template-columns:1fr 1fr 100px auto;gap:10px;align-items:end;">
+      <div><label>Логин:</label><input type="text" name="username" required></div>
+      <div><label>Пароль:</label><input type="text" name="password" required></div>
+      <div><label>Сынып:</label><select name="grade">{% for g in range(5, 12) %}<option value="{{ g }}">{{ g }}</option>{% endfor %}</select></div>
+      <div><button type="submit">➕ Қосу</button></div>
+    </form>
+  </div>
+
+  <!-- Сынып кодтары -->
+  <div class="card tab-content" id="tab-codes">
+    <h2>🔗 Сынып кодтары</h2>
+    <p style="color:#64748b;font-size:14px;margin-bottom:15px;">Оқушылар осы кодты енгізіп, сыныпқа автоматты түрде қосылады.</p>
+    <form method="POST" action="/admin/create_code" style="display:grid;grid-template-columns:1fr 100px auto;gap:10px;align-items:end;margin-bottom:20px;">
+      <div><label>Код:</label><input type="text" name="code" placeholder="MATH-5A" required style="text-transform:uppercase;"></div>
+      <div><label>Сынып:</label><select name="grade">{% for g in range(5, 12) %}<option value="{{ g }}">{{ g }}</option>{% endfor %}</select></div>
+      <div><button type="submit">➕ Жасау</button></div>
+    </form>
+    {% if codes %}
+    <table>
+      <thead><tr><th>Код</th><th>Сынып</th><th>Әрекет</th></tr></thead>
+      <tbody>
+        {% for c in codes %}
+        <tr>
+          <td><span class="code-tag">{{ c.code }}</span></td>
+          <td><span class="grade-tag">{{ c.grade }} сынып</span></td>
+          <td>
+            <form method="POST" action="/admin/delete_code/{{ c.id }}" style="display:inline;" onsubmit="return confirm('Өшіру?');">
+              <button type="submit" class="danger">🗑️</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p style="color:#64748b;">Кодтар жоқ</p>{% endif %}
+  </div>
+
+  <!-- Үй тапсырмасы -->
+  <div class="card tab-content" id="tab-homework">
+    <h2>📌 Үй тапсырмасы</h2>
+    <form method="POST" action="/admin/create_homework" style="margin-bottom:20px;">
+      <div style="margin-bottom:10px;"><label>Тақырып:</label><input type="text" name="title" placeholder="8-сынып квадраттық теңдеулер" required></div>
+      <div style="margin-bottom:10px;"><label>Есептер (әр жолға бір есеп):</label>
+        <textarea name="equations" rows="5" placeholder="x^2 - 5x + 6 = 0&#10;x^2 - 9 = 0&#10;2x + 5 = 11" required></textarea>
+      </div>
+      <div style="margin-bottom:10px;max-width:200px;"><label>Сынып:</label>
+        <select name="grade">{% for g in range(5, 12) %}<option value="{{ g }}">{{ g }}</option>{% endfor %}</select>
+      </div>
+      <button type="submit">📤 Жіберу</button>
+    </form>
+    <h3 style="margin:15px 0 10px;">Барлық тапсырмалар:</h3>
+    {% if homework_list %}
+      {% for h in homework_list %}
+      <div class="hw-card">
+        <h4>{{ h.title }} <span class="grade-tag">{{ h.grade }} сынып</span></h4>
+        <pre>{{ h.equations }}</pre>
+        <p style="font-size:13px;color:#64748b;">📤 Тапсырған оқушылар: <strong>{{ hw_submissions[h.id] }}</strong> | {{ h.created_at }}</p>
+        <form method="POST" action="/admin/delete_homework/{{ h.id }}" style="margin-top:8px;" onsubmit="return confirm('Өшіру?');">
+          <button type="submit" class="danger">🗑️ Өшіру</button>
+        </form>
+      </div>
+      {% endfor %}
+    {% else %}<p style="color:#64748b;">Үй тапсырмасы жоқ</p>{% endif %}
+  </div>
+
+  <!-- Аналитика -->
+  <div class="card tab-content" id="tab-analytics">
+    <h2>📈 Сынып аналитикасы</h2>
+    <div style="margin-bottom:20px;">
+      <h3 style="margin-bottom:10px;">Есеп түрлері бойынша шешілген есептер</h3>
+      <canvas id="typeChart" style="max-height: 300px;"></canvas>
+    </div>
+    <div>
+      <h3 style="margin-bottom:10px;">Апталық белсенділік</h3>
+      <canvas id="weeklyChart" style="max-height: 300px;"></canvas>
+    </div>
+  </div>
+
+  <!-- Жұмыс парағы -->
+  <div class="card tab-content" id="tab-worksheet">
+    <h2>📝 Жұмыс парағын жасау (PDF / басып шығару)</h2>
+    <form method="POST" action="/admin/worksheet" target="_blank" style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;">
+      <div><label>Сынып:</label>
+        <select name="grade">{% for g in range(5, 12) %}<option value="{{ g }}">{{ g }}</option>{% endfor %}</select>
+      </div>
+      <div><label>Есеп саны:</label>
+        <select name="count">{% for c in [5, 10, 15, 20] %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select>
+      </div>
+      <div><button type="submit">🖨️ Жасау</button></div>
+    </form>
+    <p style="color:#64748b;font-size:14px;margin-top:15px;">Жаңа терезеде жұмыс парағы ашылады. Ондағы «🖨️ Басып шығару» батырмасын басып, PDF етіп сақтауға болады.</p>
+  </div>
+
+  <!-- AI Көмекші -->
+  <div class="card tab-content" id="tab-copilot">
+    <h2>🤖 AI Көмекші (Teacher Copilot)</h2>
+    <p style="color:#64748b;font-size:14px;margin-bottom:15px;">Тақырып жазыңыз — AI сізге дайын есептер мен жауаптарын жасап береді.</p>
+    <div style="display:grid;grid-template-columns:1fr 100px 100px auto;gap:10px;align-items:end;margin-bottom:15px;">
+      <div><label>Тақырып:</label><input type="text" id="cpTopic" placeholder="Квадраттық теңдеулер" value="Квадраттық теңдеулер"></div>
+      <div><label>Сынып:</label><select id="cpGrade">{% for g in range(5, 12) %}<option value="{{ g }}">{{ g }}</option>{% endfor %}</select></div>
+      <div><label>Есеп саны:</label><select id="cpCount">{% for c in [3,5,10] %}<option value="{{ c }}">{{ c }}</option>{% endfor %}</select></div>
+      <div><button onclick="generateCopilot()" id="cpBtn">✨ Жасау</button></div>
+    </div>
+    <div id="cpResult"></div>
+  </div>
+
+  <!-- Сабақ жоспары -->
+  <div class="card tab-content" id="tab-lessonplan">
+    <h2>📋 AI-дан сабақ жоспарын сұрау</h2>
+    <p style="color:#64748b;font-size:14px;margin-bottom:15px;">Тақырыпты, сыныпты және ұзақтығын таңдаңыз — AI толық 45 минуттық сабақ жоспарын жасап береді.</p>
+    <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end;margin-bottom:15px;">
+      <div><label>Тақырып:</label><input type="text" id="lpTopic" placeholder="Квадраттық теңдеулер" value="Квадраттық теңдеулер"></div>
+      <div><label>Сынып:</label><select id="lpGrade">{% for g in range(5, 12) %}<option value="{{ g }}">{{ g }}</option>{% endfor %}</select></div>
+      <div><label>Ұзақтығы:</label><select id="lpDuration"><option value="30">30 мин</option><option value="45" selected>45 мин</option><option value="60">60 мин</option></select></div>
+      <div><button onclick="generateLessonPlan()" id="lpBtn">📋 Жасау</button></div>
+    </div>
+    <div id="lpOutputWrapper" class="hidden">
+      <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+        <button onclick="window.print()" style="background:#10b981;">🖨️ Басып шығару / PDF</button>
+        <button onclick="copyLessonPlan()" style="background:#64748b;">📋 Көшіру</button>
+      </div>
+      <div class="plan-output" id="lpOutput"></div>
+    </div>
+  </div>
+
+  <!-- Қате талдау -->
+  <div class="card tab-content" id="tab-mistake">
+    <h2>❌ Қате талдау (AI)</h2>
+    <div style="display:grid;gap:10px;">
+      <input type="text" id="mEq" placeholder="Есеп: x^2 - 5x + 6 = 0">
+      <input type="text" id="mCorrect" placeholder="Дұрыс жауап: 2,3">
+      <input type="text" id="mStudent" placeholder="Оқушының жауабы: 2">
+      <button onclick="analyzeMistake()" id="analyzeBtn">🔍 Талдау</button>
+    </div>
+    <div id="mistakeResult" style="margin-top:20px;padding:15px;background:#fef3c7;border-left:4px solid #f59e0b;border-radius:8px;line-height:1.7;white-space:pre-wrap;display:none;"></div>
+  </div>
+</div>
+
+<!-- Модальді терезе -->
+<div id="historyModal" class="modal">
+  <div class="modal-content">
+    <button class="close-btn" onclick="closeModal()">×</button>
+    <h2 id="modalTitle">📜 Тарих</h2>
+    <div id="modalHistoryList"></div>
+  </div>
+</div>
+
+<script>
+function showTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'analytics') loadAnalytics();
+}
+
+// === Оқушыларды сынып бойынша сүзу ===
+function filterStudents(grade, btn) {
+  document.querySelectorAll('#gradeFilters button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const rows = document.querySelectorAll('#studentsTable tbody tr');
+  let visibleCount = 0;
+  rows.forEach(tr => {
+    const g = tr.dataset.grade;
+    if (grade === 'all' || g === String(grade)) {
+      tr.style.display = '';
+      visibleCount++;
+    } else {
+      tr.style.display = 'none';
+    }
+  });
+  const msg = document.getElementById('noStudentsFilterMsg');
+  if (msg) {
+    if (visibleCount === 0 && rows.length > 0) msg.classList.remove('hidden');
+    else msg.classList.add('hidden');
+  }
+}
+
+async function openStudentHistory(username) {
+  const modal = document.getElementById("historyModal");
+  const title = document.getElementById("modalTitle");
+  const list = document.getElementById("modalHistoryList");
+  title.textContent = "📜 " + username;
+  list.innerHTML = "<p>⏳ Жүктелуде...</p>";
+  modal.style.display = "block";
+  try {
+    const res = await fetch(`/admin/student_history/${encodeURIComponent(username)}`);
+    const data = await res.json();
+    if (data.length === 0) { list.innerHTML = "<p>Тарих бос</p>"; return; }
+    let html = "<table><thead><tr><th>Есеп</th><th>Түрі</th><th>Уақыт</th></tr></thead><tbody>";
+    data.forEach(h => {
+      html += `<tr><td><code>${h.equation}</code></td><td>${h.type}</td><td style="font-size:12px;color:#64748b;">${h.timestamp}</td></tr>`;
+    });
+    html += "</tbody></table>";
+    list.innerHTML = html;
+  } catch (e) { list.innerHTML = "Қате: " + e.message; }
+}
+function closeModal() { document.getElementById("historyModal").style.display = "none"; }
+window.onclick = function(e) { if (e.target.id === "historyModal") closeModal(); }
+
+let typeChartInst = null, weeklyChartInst = null;
+async function loadAnalytics() {
+  try {
+    const res = await fetch("/admin/analytics");
+    const data = await res.json();
+    const typeLabels = data.by_type.map(r => r.type);
+    const typeCounts = data.by_type.map(r => r.cnt);
+    const tctx = document.getElementById('typeChart').getContext('2d');
+    if (typeChartInst) typeChartInst.destroy();
+    typeChartInst = new Chart(tctx, {
+      type: 'bar',
+      data: { labels: typeLabels, datasets: [{ label: 'Шешілген', data: typeCounts, backgroundColor: '#3b82f6' }] },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+    const wLabels = data.weekly.map(r => r.day);
+    const wCounts = data.weekly.map(r => r.cnt);
+    const wctx = document.getElementById('weeklyChart').getContext('2d');
+    if (weeklyChartInst) weeklyChartInst.destroy();
+    weeklyChartInst = new Chart(wctx, {
+      type: 'line',
+      data: { labels: wLabels, datasets: [{ label: 'Күндік белсенділік', data: wCounts, borderColor: '#10b981', backgroundColor: '#10b981', tension: 0.3 }] },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  } catch (e) { console.log('Analytics error:', e); }
+}
+
+async function analyzeMistake() {
+  const eq = document.getElementById("mEq").value.trim();
+  const correct = document.getElementById("mCorrect").value.trim();
+  const student = document.getElementById("mStudent").value.trim();
+  if (!eq || !correct || !student) { alert("Барлық өрісті толтырыңыз"); return; }
+  const btn = document.getElementById("analyzeBtn");
+  btn.disabled = true; btn.textContent = "⏳...";
+  try {
+    const res = await fetch("/analyze_mistake", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({equation: eq, correct_answer: correct, student_answer: student})
+    });
+    const data = await res.json();
+    const box = document.getElementById("mistakeResult");
+    box.style.display = "block";
+    box.textContent = data.analysis || data.error || "";
+  } catch (e) { alert("Қате: " + e.message); }
+  finally { btn.disabled = false; btn.textContent = "🔍 Талдау"; }
+}
+
+async function generateCopilot() {
+  const topic = document.getElementById("cpTopic").value.trim();
+  const grade = parseInt(document.getElementById("cpGrade").value);
+  const count = parseInt(document.getElementById("cpCount").value);
+  if (!topic) { alert("Тақырыпты жазыңыз"); return; }
+  const btn = document.getElementById("cpBtn");
+  const box = document.getElementById("cpResult");
+  btn.disabled = true; btn.textContent = "⏳ AI ойланып жатыр...";
+  box.innerHTML = "";
+  try {
+    const res = await fetch("/admin/copilot", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({topic, grade, count})
+    });
+    const data = await res.json();
+    if (data.error) { box.innerHTML = "<p style='color:#dc2626;'>" + data.error + "</p>"; return; }
+    let html = "<h3 style='margin-bottom:10px;'>Дайын есептер:</h3>";
+    data.problems.forEach((p, i) => {
+      html += `<div class="hw-card"><strong>${i+1}. ${p.problem}</strong>
+               <div style="margin-top:6px;color:#16a34a;font-weight:600;">Жауап: ${p.answer}</div></div>`;
+    });
+    html += `<button onclick="sendCopilotAsHomework()" style="margin-top:15px;background:#f59e0b;">📌 Үй тапсырмасы ретінде жіберу</button>`;
+    box.innerHTML = html;
+    box.dataset.equations = data.problems.map(p => p.problem).join("\n");
+    box.dataset.grade = grade;
+    box.dataset.title = topic + " — " + grade + " сынып";
+  } catch (e) {
+    box.innerHTML = "<p style='color:#dc2626;'>Қате: " + e.message + "</p>";
+  } finally {
+    btn.disabled = false; btn.textContent = "✨ Жасау";
+  }
+}
+
+async function sendCopilotAsHomework() {
+  const box = document.getElementById("cpResult");
+  const equations = box.dataset.equations || "";
+  const grade = parseInt(box.dataset.grade || "5");
+  const title = box.dataset.title || "Үй тапсырмасы";
+  if (!equations) return;
+  try {
+    const res = await fetch("/admin/create_homework_json", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({title, equations, grade})
+    });
+    const data = await res.json();
+    if (data.ok) { alert("✅ Үй тапсырмасы ретінде жіберілді!"); location.reload(); }
+    else alert(data.error || "Қате");
+  } catch (e) { alert("Қате: " + e.message); }
+}
+
+// === LESSON PLAN ===
+let lastPlanText = "";
+async function generateLessonPlan() {
+  const topic = document.getElementById("lpTopic").value.trim();
+  const grade = parseInt(document.getElementById("lpGrade").value);
+  const duration = parseInt(document.getElementById("lpDuration").value);
+  if (!topic) { alert("Тақырыпты жазыңыз"); return; }
+  const btn = document.getElementById("lpBtn");
+  const wrapper = document.getElementById("lpOutputWrapper");
+  const output = document.getElementById("lpOutput");
+  btn.disabled = true; btn.textContent = "⏳ AI жасап жатыр...";
+  wrapper.classList.add("hidden");
+  try {
+    const res = await fetch("/admin/lesson_plan", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({topic, grade, duration})
+    });
+    const data = await res.json();
+    if (data.error) { alert(data.error); return; }
+    lastPlanText = data.plan;
+    output.innerHTML = data.plan;
+    wrapper.classList.remove("hidden");
+    if (window.MathJax) MathJax.typesetPromise([output]).catch(()=>{});
+  } catch (e) { alert("Қате: " + e.message); }
+  finally { btn.disabled = false; btn.textContent = "📋 Жасау"; }
+}
+
+function copyLessonPlan() {
+  if (!lastPlanText) return;
+  navigator.clipboard.writeText(lastPlanText).then(() => alert("✅ Көшірілді!")).catch(()=>{});
+}
+</script>
+</body>
+</html>

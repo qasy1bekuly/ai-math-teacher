@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<title>Жұмыс парағы — {{ grade }} сынып</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; padding: 25px 40px; max-width: 800px; margin: 0 auto; color: #1e293b; }
+  h1 { text-align: center; margin-bottom: 5px; font-size: 22px; }
+  .meta { text-align: center; color: #64748b; margin-bottom: 18px; font-size: 13px; }
+  .problem { padding: 8px 0; border-bottom: 1px dashed #cbd5e1; font-size: 15px; }
+  .problem span { font-weight: bold; }
+  .answer-key { margin-top: 20px; padding: 12px 15px; background: #f1f5f9; border-radius: 10px; page-break-inside: avoid; }
+  .answer-key h2 { margin-bottom: 6px; font-size: 14px; }
+  .answer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 15px; }
+  .answer-line { font-size: 12px; padding: 1px 0; }
+  .no-print { text-align: center; margin-bottom: 18px; display: flex; gap: 10px; justify-content: center; }
+  .no-print button, .no-print a {
+    padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer;
+    font-size: 15px; font-weight: 600; text-decoration: none; display: inline-block;
+  }
+  .btn-print { background: #3b82f6; color: #fff; }
+  .btn-back { background: #64748b; color: #fff; }
+
+  @media print {
+    @page { size: A4 portrait; margin: 10mm; }
+    body { padding: 0; margin: 0; max-width: 100%; font-size: 12px; }
+    .no-print { display: none !important; }
+    h1 { font-size: 18px; margin-bottom: 4px; }
+    .meta { margin-bottom: 10px; font-size: 11px; }
+    .problem { padding: 5px 0; font-size: 13px; }
+    .answer-key { margin-top: 10px; padding: 8px 10px; }
+    .answer-key h2 { font-size: 12px; margin-bottom: 4px; }
+    .answer-line { font-size: 10.5px; padding: 1px 0; }
+  }
+</style>
+</head>
+<body>
+  <div class="no-print">
+    <button class="btn-print" onclick="window.print()">🖨️ Басып шығару / PDF сақтау</button>
+    <a class="btn-back" href="/admin">← Артқа</a>
+  </div>
+
+  <h1>📝 Жұмыс парағы</h1>
+  <p class="meta">{{ grade }} сынып | Күні: _________ | Аты-жөні: _________________</p>
+
+  {% for item in items %}
+  <div class="problem"><span>{{ loop.index }}.</span> {{ item.problem }}</div>
+  {% endfor %}
+
+  <div class="answer-key">
+    <h2>🔑 Жауаптар кілті (мұғалім үшін)</h2>
+    <div class="answer-grid">
+      {% for item in items %}
+      <div class="answer-line"><strong>{{ loop.index }}.</strong> {{ item.answer }}</div>
+      {% endfor %}
+    </div>
+  </div>
+</body>
+</html>
