@@ -1,10 +1,15 @@
 {
   "name": "AI Math Teacher",
-  "short_name": "Math Teacher",
+  "short_name": "MathTeacher",
+  "description": "Математиканы қадам-қадам үйрену платформасы",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#f1f5f9",
   "theme_color": "#3b82f6",
+  "lang": "kk",
+  "dir": "ltr",
   "icons": [
     {
       "src": "/static/icon-192x192.png",

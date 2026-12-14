@@ -1008,7 +1008,19 @@ def visualize():
         res = visual_helper.generate_svg(formula, lang=lang)
     return jsonify(res)
 
+@app.route("/sw.js")
+def service_worker():
+    resp = app.send_static_file("sw.js")
+    resp.headers["Service-Worker-Allowed"] = "/"
+    resp.headers["Content-Type"] = "application/javascript"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
 
+
+@app.route("/favicon.ico")
+def favicon():
+    return app.send_static_file("icon-192x192.png")
+    
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=False)

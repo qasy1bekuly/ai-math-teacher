@@ -7,8 +7,11 @@
 <link rel="manifest" href="/static/manifest.json">
 <meta name="theme-color" content="#3b82f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MathTeacher">
 <link rel="apple-touch-icon" href="/static/icon-192x192.png">
-<link rel="icon" type="image/png" href="/static/icon-192x192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192x192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/static/icon-512x512.png">
 <style>
   :root { --bg-color: #f1f5f9; --card-bg: #fff; --text-color: #1e293b; --border-color: #cbd5e1; --input-bg: #fff; }
   body.dark-mode { --bg-color: #0f172a; --card-bg: #1e293b; --text-color: #f8fafc; --border-color: #334155; --input-bg: #0f172a; }
@@ -329,7 +332,7 @@ let currentSvgCode = "";
 const FORMULAS = {{ formulas|tojson }};
 const CURRENT_LANG = "{{ current_lang }}";
 
-// === MathJax-ты сенімді өңдеу (қайталап шақыруға төзімді) ===
+// === MathJax-ты сенімді өңдеу ===
 function renderMath(els) {
   if (!els) return;
   if (!Array.isArray(els)) els = [els];
@@ -359,7 +362,14 @@ function toggleTheme() {
 }
 if (localStorage.getItem("theme") === "dark") document.body.classList.add("dark-mode");
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/static/sw.js').catch(()=>{});
+// === Service Worker тіркеу (түбірден, scope: '/') ===
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' })
+      .then(() => console.log('SW registered'))
+      .catch(err => console.log('SW error:', err));
+  });
+}
 
 function setEq(eq) { document.getElementById("equation").value = eq; }
 
