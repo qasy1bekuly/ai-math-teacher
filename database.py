@@ -1,15 +1,32 @@
 import os
 import sqlite3
+import time
+import threading
 from datetime import date, timedelta
 from werkzeug.security import generate_password_hash, check_password_hash
+import github_backup
 
 DATABASE_PATH = os.path.join(os.path.dirname(__file__), "math_teacher.db")
+
+_last_backup_time = 0
+
+
+def _schedule_backup():
+    """Дерекқор өзгергенде GitHub-қа backup жасау (5 секундтан жиі емес)."""
+    global _last_backup_time
+    now = time.time()
+    if now - _last_backup_time < 5:
+        return
+    _last_backup_time = now
+    threading.Thread(target=github_backup.backup_db, daemon=True).start()
+
 
 def get_connection():
     conn = sqlite3.connect(DATABASE_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
 
 def init_db():
     conn = get_connection()
@@ -80,6 +97,7 @@ def init_db():
     conn.commit()
     conn.close()
 
+
 def create_user(username, password, role="student", grade=5):
     conn = get_connection()
     try:
@@ -93,6 +111,8 @@ def create_user(username, password, role="student", grade=5):
         return False, "Бұл логин бос емес"
     finally:
         conn.close()
+        _schedule_backup()
+
 
 def get_user(username):
     conn = get_connection()
@@ -100,17 +120,20 @@ def get_user(username):
     conn.close()
     return dict(row) if row else None
 
+
 def get_user_by_id(uid):
     conn = get_connection()
     row = conn.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
     conn.close()
     return dict(row) if row else None
 
+
 def verify_user(username, password):
     user = get_user(username)
     if user and check_password_hash(user["password_hash"], password):
         return user
     return None
+
 
 def get_all_students():
     conn = get_connection()
@@ -120,11 +143,14 @@ def get_all_students():
     conn.close()
     return [dict(r) for r in rows]
 
+
 def delete_user(uid):
     conn = get_connection()
     conn.execute("DELETE FROM users WHERE id = ?", (uid,))
     conn.commit()
     conn.close()
+    _schedule_backup()
+
 
 def save_history(user_id, equation, problem_type, result, steps):
     conn = get_connection()
@@ -135,6 +161,8 @@ def save_history(user_id, equation, problem_type, result, steps):
     conn.execute("UPDATE users SET points = points + 1 WHERE id = ?", (user_id,))
     conn.commit()
     conn.close()
+    _schedule_backup()
+
 
 def get_user_history(user_id, limit=50):
     conn = get_connection()
@@ -144,6 +172,7 @@ def get_user_history(user_id, limit=50):
     ).fetchall()
     conn.close()
     return [dict(r) for r in rows]
+
 
 def get_all_history(limit=100):
     conn = get_connection()
@@ -155,17 +184,22 @@ def get_all_history(limit=100):
     conn.close()
     return [dict(r) for r in rows]
 
+
 def clear_user_history(user_id):
     conn = get_connection()
     conn.execute("DELETE FROM history WHERE user_id = ?", (user_id,))
     conn.commit()
     conn.close()
+    _schedule_backup()
+
 
 def save_test(user_id, score, total):
     conn = get_connection()
     conn.execute("INSERT INTO tests (user_id, score, total) VALUES (?, ?, ?)", (user_id, score, total))
     conn.commit()
     conn.close()
+    _schedule_backup()
+
 
 def get_user_test_stats(user_id):
     conn = get_connection()
@@ -175,6 +209,7 @@ def get_user_test_stats(user_id):
     conn.close()
     return {"count": row[0] or 0, "avg_score": round(row[1] or 0, 1)}
 
+
 def get_all_stats():
     conn = get_connection()
     total_students = conn.execute("SELECT COUNT(*) FROM users WHERE role='student'").fetchone()[0]
@@ -182,6 +217,7 @@ def get_all_stats():
     total_tests = conn.execute("SELECT COUNT(*) FROM tests").fetchone()[0]
     conn.close()
     return {"total_students": total_students, "total_solved": total_solved, "total_tests": total_tests}
+
 
 def check_achievements(user_id):
     conn = get_connection()
@@ -194,11 +230,14 @@ def check_achievements(user_id):
     if count >= 100: unlocked.append("👑 Шебер")
     return count, unlocked
 
+
 def get_user_level(points):
     return (points // 10) + 1
 
+
 def get_level_progress(points):
     return points % 10, 10
+
 
 def update_streak(user_id):
     conn = get_connection()
@@ -216,20 +255,24 @@ def update_streak(user_id):
     conn.execute("UPDATE users SET streak=?, last_active=? WHERE id=?", (streak, today, user_id))
     conn.commit()
     conn.close()
+    _schedule_backup()
     return streak
 
-# === ADAPTIVE ===
+
 def get_adaptive_level(user_id):
     conn = get_connection()
     row = conn.execute("SELECT adaptive_level FROM users WHERE id=?", (user_id,)).fetchone()
     conn.close()
     return (row["adaptive_level"] or 1) if row else 1
 
+
 def set_adaptive_level(user_id, level):
     conn = get_connection()
     conn.execute("UPDATE users SET adaptive_level=? WHERE id=?", (level, user_id))
     conn.commit()
     conn.close()
+    _schedule_backup()
+
 
 def update_adaptive_after_test(user_id, score, total):
     if total == 0:
@@ -243,7 +286,7 @@ def update_adaptive_after_test(user_id, score, total):
     set_adaptive_level(user_id, level)
     return level
 
-# === CLASS CODES ===
+
 def create_class_code(code, grade):
     conn = get_connection()
     try:
@@ -254,6 +297,8 @@ def create_class_code(code, grade):
         return False
     finally:
         conn.close()
+        _schedule_backup()
+
 
 def get_class_by_code(code):
     conn = get_connection()
@@ -261,31 +306,38 @@ def get_class_by_code(code):
     conn.close()
     return dict(row) if row else None
 
+
 def get_all_class_codes():
     conn = get_connection()
     rows = conn.execute("SELECT * FROM class_codes ORDER BY grade").fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
+
 def delete_class_code(cid):
     conn = get_connection()
     conn.execute("DELETE FROM class_codes WHERE id=?", (cid,))
     conn.commit()
     conn.close()
+    _schedule_backup()
+
 
 def set_user_grade(user_id, grade):
     conn = get_connection()
     conn.execute("UPDATE users SET grade=? WHERE id=?", (grade, user_id))
     conn.commit()
     conn.close()
+    _schedule_backup()
 
-# === HOMEWORK ===
+
 def create_homework(title, equations, grade):
     conn = get_connection()
     conn.execute("INSERT INTO homework (title, equations, grade) VALUES (?, ?, ?)",
                  (title, equations, grade))
     conn.commit()
     conn.close()
+    _schedule_backup()
+
 
 def get_homework_for_grade(grade):
     conn = get_connection()
@@ -293,17 +345,21 @@ def get_homework_for_grade(grade):
     conn.close()
     return [dict(r) for r in rows]
 
+
 def get_all_homework():
     conn = get_connection()
     rows = conn.execute("SELECT * FROM homework ORDER BY id DESC").fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
+
 def delete_homework(hid):
     conn = get_connection()
     conn.execute("DELETE FROM homework WHERE id=?", (hid,))
     conn.commit()
     conn.close()
+    _schedule_backup()
+
 
 def mark_homework_submitted(homework_id, user_id):
     conn = get_connection()
@@ -316,6 +372,8 @@ def mark_homework_submitted(homework_id, user_id):
                      (homework_id, user_id))
         conn.commit()
     conn.close()
+    _schedule_backup()
+
 
 def is_homework_submitted(homework_id, user_id):
     conn = get_connection()
@@ -326,6 +384,7 @@ def is_homework_submitted(homework_id, user_id):
     conn.close()
     return bool(exists)
 
+
 def get_homework_submissions_count(homework_id):
     conn = get_connection()
     cnt = conn.execute("SELECT COUNT(*) FROM homework_submissions WHERE homework_id=?",
@@ -333,7 +392,7 @@ def get_homework_submissions_count(homework_id):
     conn.close()
     return cnt
 
-# === ANALYTICS ===
+
 def get_analytics_by_type():
     conn = get_connection()
     rows = conn.execute(
@@ -341,6 +400,7 @@ def get_analytics_by_type():
     ).fetchall()
     conn.close()
     return [dict(r) for r in rows]
+
 
 def get_weekly_activity():
     conn = get_connection()

@@ -6,12 +6,14 @@ from functools import wraps
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 import sympy as sp
 import database
+import github_backup
 import ai_teacher
 import daily_facts
 import visual_helper
 
 app = Flask(__name__)
 app.secret_key = "ai_math_teacher_super_secret_2024"
+github_backup.restore_db()
 database.init_db()
 
 LOCALES_DIR = os.path.join(os.path.dirname(__file__), "locales")
@@ -1020,7 +1022,7 @@ def service_worker():
 @app.route("/favicon.ico")
 def favicon():
     return app.send_static_file("icon-192x192.png")
-    
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=False)
